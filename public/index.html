@@ -29,9 +29,12 @@
   <section id="device" hidden aria-labelledby="code-title">
     <h2 id="code-title">Finish signing in on Microsoft</h2>
     <p>Open the link below and enter this code. Only use a code you requested here.</p>
+    <p id="oauth-app" class="muted"></p>
     <div class="code-row"><output id="code"></output><button id="copy">Copy code</button></div>
     <a id="microsoft" class="button" target="_blank" rel="noopener noreferrer">Open Microsoft sign-in ↗</a>
     <p id="expiry" class="muted"></p>
+    <p id="poll-status" class="muted" aria-live="polite">Keep this page open while signing in.</p>
+    <button id="check-signin">I finished — check sign-in now</button>
     <button id="cancel">Cancel sign-in</button>
   </section>
   <p id="status" role="status" aria-live="polite">Ready to sign in.</p>

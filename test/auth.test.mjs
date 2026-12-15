@@ -39,6 +39,34 @@ test('cancelled flow stops before obtaining credentials',async()=>{
 test('rejects non-Microsoft verification addresses',async()=>{
   await assert.rejects(createDeviceFlow(async()=>({json:async()=>({device_code:'a',user_code:'b',expires_in:900,verification_uri:'https://evil.example'})})),/unexpected/);
 });
+test('a hung confirmation request times out, reconnects and retrieves the session',async()=>{
+  const m=mockFlow([]);const original=m.request;let polls=0,reconnects=0;const messages=[];
+  const request=async(url,init)=>{
+    if(url.endsWith('/devicecode'))return original(url,init);
+    if(++polls===1)return new Promise(()=>{});
+    return {status:200,json:async()=>({access_token:'test-recovered-token'})};
+  };
+  const f=await createDeviceFlow(request,{...m.options,requestTimeoutMs:5,onRetry:()=>reconnects++,onProgress:m=>messages.push(m)});
+  assert.equal(await f.token,'test-recovered-token');assert.equal(reconnects,1);assert.equal(polls,2);
+  assert.ok(messages.some(m=>m.includes('Reconnecting')));
+});
+test('a hung response body also times out rather than waiting forever',async()=>{
+  const m=mockFlow([]);let reconnects=0;
+  const request=async(url,init)=>url.endsWith('/devicecode')?m.request(url,init):{status:200,json:()=>new Promise(()=>{})};
+  const f=await createDeviceFlow(request,{...m.options,requestTimeoutMs:5,onRetry:()=>reconnects++});
+  await assert.rejects(f.token,/stopped responding/);assert.equal(reconnects,3);
+});
+test('manual checks never overlap requests or bypass the minimum polling interval',async()=>{
+  let time=0,wakeSleep,tokenRequests=0,finish;
+  const f=await createDeviceFlow(async(url)=>{
+    if(url.endsWith('/devicecode'))return {json:async()=>({device_code:'private',user_code:'CODE',verification_uri:'https://microsoft.com/devicelogin',expires_in:900,interval:5})};
+    tokenRequests++;return new Promise(resolve=>{finish=()=>resolve({status:200,json:async()=>({access_token:'test-access'})});});
+  },{now:()=>time,sleep:()=>new Promise(resolve=>{wakeSleep=resolve;})});
+  f.checkNow();await new Promise(r=>setImmediate(r));assert.equal(tokenRequests,0);
+  time=5000;f.checkNow();await new Promise(r=>setImmediate(r));assert.equal(tokenRequests,1);
+  f.checkNow();f.checkNow();assert.equal(tokenRequests,1);
+  finish();assert.equal(await f.token,'test-access');
+});
 test('pairing requires a real opener, full nonce and exact HTTP origin or local file',()=>{
   const good='#pair='+ 'a'.repeat(64)+'&returnOrigin=https%3A%2F%2Fgame.example';
   assert.equal(parsePairing(good,true).returnOrigin,'https://game.example');

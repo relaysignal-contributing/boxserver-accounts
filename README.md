@@ -37,7 +37,15 @@ their original licensing terms.
 ## Authentication and security
 
 Microsoft OAuth public-client ID is the existing upstream Wispcraft ID
-`c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`, not a client secret. Microsoft owns the sign-in UI.
+`c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`, not a client secret. Microsoft displays that
+registration as **Prism Launcher**. Microsoft owns the sign-in UI and its app name.
+To use your own **Boxserver** registration, set the build environment variables
+`MICROSOFT_CLIENT_ID` to its public Application (client) ID and
+`MICROSOFT_APP_NAME=Boxserver`, then redeploy. The registration must support personal
+Microsoft accounts and public-client device-code authentication, and must have any
+required Minecraft API approval. No client secret belongs in this browser bundle.
+Changing `MICROSOFT_APP_NAME` alone only changes this site's explanatory label; it
+cannot rename the Microsoft consent screen or another publisher's app registration.
 Microsoft, Xbox, XSTS and Minecraft requests run over browser TLS using Epoxy and the
 Boxserver Wisp relay. The relay forwards TLS ciphertext. The page validates Java profile
 availability; Xbox family/multiplayer restrictions and Microsoft application approval
@@ -59,6 +67,10 @@ Authentication code is adapted from [MercuryWorkshop/wispcraft](https://github.c
 commit `64077e47dcb7dac3295cd4c5aa72a2750c5b2a4b` (upstream package declares ISC).
 Changes: finite polling, slowdown/cancellation/expiry handling, safe errors, browser-only
 hosted UI, paired game transfer and client downloads.
+Confirmation requests and their response bodies have a deadline. Stalled checks reconnect
+the Wisp transport and retry, then report a clear error after three consecutive failures.
+The page shows confirmation progress and supports an explicit check after Microsoft
+finishes sign-in. Manual checks and focus events still respect Microsoft's polling interval.
 
 This site's new source is AGPL-3.0-only; see LICENSE. Its unmodified Epoxy TLS 2.1.20-1
 dependency is AGPL-3.0-only: [complete upstream source](https://github.com/MercuryWorkshop/epoxy-tls).

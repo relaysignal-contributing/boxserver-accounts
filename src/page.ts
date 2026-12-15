@@ -1,8 +1,10 @@
 import {deviceCodeAuth, minecraftAuth, getProfile} from './auth';
 import {restorePairing} from './pairing';
 import {loadAccounts, saveAccounts, withAccount, withoutAccount, type SavedAccount} from './account-store';
+import {MICROSOFT_APP_NAME} from './oauth-config';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+$('oauth-app').textContent = 'Microsoft identifies this login app as ' + MICROSOFT_APP_NAME + '.';
 function browserStorage(name: 'localStorage' | 'sessionStorage') {
   try {return window[name];} catch {return undefined;}
 }
@@ -75,13 +77,16 @@ $('signin').onclick = async () => {
   ($('signin') as HTMLButtonElement).disabled = true;
   status('Starting Microsoft sign-in…');
   try {
-    flow = await deviceCodeAuth();
+    flow = await deviceCodeAuth(message => {
+      if (current === attempt) $('poll-status').textContent = message;
+    });
     if (current !== attempt) {flow.cancel(); return;}
     $('code').textContent = flow.code;
     const link = $('microsoft') as HTMLAnchorElement;
     link.href = flow.url;
     $('expiry').textContent = 'This code expires at ' + new Date(flow.expiresAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) + '.';
     $('device').hidden = false;
+    $('poll-status').textContent = 'Keep this page open while signing in. Return here after Microsoft says you can close its window.';
     status('Waiting for you to finish signing in on Microsoft’s site…');
     const ms = await flow.token;
     if (current !== attempt) return;
@@ -108,6 +113,15 @@ $('copy').onclick = async () => {
   try {await navigator.clipboard.writeText($('code').textContent || ''); status('Code copied. Enter it on Microsoft’s site.');}
   catch {status('Select and copy the code above.');}
 };
+$('check-signin').onclick = () => {
+  if (!flow) return;
+  $('poll-status').textContent = 'Checking the same sign-in code again…';
+  flow.checkNow();
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') flow?.checkNow();
+});
+window.addEventListener('focus', () => flow?.checkNow());
 $('cancel').onclick = () => {
   ++attempt; flow?.cancel(); flow = null; $('device').hidden = true;
   ($('signin') as HTMLButtonElement).disabled = false;

@@ -1,11 +1,10 @@
 import encodeQR from "qr";
-import { epoxyFetch } from "./transport";
-
-const CLIENT_ID = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb";
+import { epoxyFetch, resetTransport } from "./transport";
 
 import { createDeviceFlow } from "./device-flow";
 
-export const deviceCodeAuth = () => createDeviceFlow(epoxyFetch);
+export const deviceCodeAuth = (onProgress?: (message: string) => void) =>
+  createDeviceFlow(epoxyFetch, {onRetry: resetTransport, onProgress});
 
 type AuthCodeResult = Awaited<ReturnType<typeof deviceCodeAuth>> & {
 	link_url: string;
