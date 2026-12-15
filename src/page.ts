@@ -76,7 +76,9 @@ $('use').onclick = () => {
   }, 8000);
 };
 window.addEventListener('message', event => {
-  if (!pairing || event.source !== window.opener || event.origin !== pairing.returnOrigin ||
+  const originMatches = pairing && (event.origin === pairing.returnOrigin ||
+    (pairing.returnOrigin === 'null' && event.origin === 'file://'));
+  if (!pairing || event.source !== window.opener || !originMatches ||
       event.data?.type !== 'boxclient-account-accepted' || event.data.nonce !== pairing.nonce) return;
   clearTimeout(transferTimer);
   account = null;
