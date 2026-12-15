@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src wss://relay-boxserver-wisp.onrender.com; base-uri 'none'; form-action 'none'">
+  <title>Boxserver · Microsoft Accounts</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/account.js"></script>
+</head>
+<body>
+<main>
+  <div class="eyebrow">BOXSERVER / MINECRAFT JAVA</div>
+  <h1>Microsoft Accounts</h1>
+  <p class="intro">Sign in with your Microsoft account to play using your Minecraft Java profile.</p>
+  <section class="profile" aria-label="Account profile">
+    <div class="avatar" aria-hidden="true">MC</div>
+    <div><strong id="player">No account signed in</strong><span id="profile-state">Your account stays in your browser</span></div>
+    <span id="indicator" class="indicator" aria-hidden="true"></span>
+  </section>
+  <p id="pairing" class="muted"></p>
+  <button id="signin" class="primary">＋ Add a Microsoft Account</button>
+  <section id="device" hidden aria-labelledby="code-title">
+    <h2 id="code-title">Finish signing in on Microsoft</h2>
+    <p>Open the link below and enter this code. Only use a code you requested here.</p>
+    <div class="code-row"><output id="code"></output><button id="copy">Copy code</button></div>
+    <a id="microsoft" class="button" target="_blank" rel="noopener noreferrer">Open Microsoft sign-in ↗</a>
+    <p id="expiry" class="muted"></p>
+    <button id="cancel">Cancel sign-in</button>
+  </section>
+  <p id="status" role="status" aria-live="polite">Ready to sign in.</p>
+  <div class="actions"><button id="use" class="primary" hidden>Use this account in game</button><button id="signout" hidden>Sign out here</button></div>
+  <hr>
+  <h2>Get the updated client</h2>
+  <p class="muted">26.3 with Microsoft account login and both Boxserver Render relays configured.</p>
+  <a class="button download" href="/downloads/boxclient-26.3-wispcraft.zip" download>↓ Download client ZIP</a>
+  <p class="hint">Open the HTML from the ZIP. In Multiplayer, open <strong>Relays → Wisp Settings → Settings → Add a Microsoft Account</strong>. Finish signing in here, then choose <strong>Use this account in game</strong>.</p>
+  <footer>Unofficial community client. Not affiliated with Microsoft or Mojang.<br>Your password is entered only on Microsoft's site. This page never stores tokens on Render. Java Edition ownership and Xbox multiplayer permissions are required.<br><a href="https://github.com/relaysignal-contributing/boxserver-accounts" target="_blank" rel="noopener noreferrer">Source code &amp; licenses</a></footer>
+</main>
+</body>
+</html>
