@@ -1,14 +1,21 @@
 import {deviceCodeAuth, minecraftAuth, getProfile} from './auth';
-import {parsePairing} from './pairing';
+import {restorePairing} from './pairing';
+import {loadAccounts, saveAccounts, withAccount, withoutAccount, type SavedAccount} from './account-store';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const pairing = parsePairing(location.hash, !!window.opener);
+function browserStorage(name: 'localStorage' | 'sessionStorage') {
+  try {return window[name];} catch {return undefined;}
+}
+const storage = browserStorage('localStorage');
+const pairing = restorePairing(location.hash, !!window.opener, browserStorage('sessionStorage'));
+let saved = loadAccounts(storage);
 // Pairing information belongs in the fragment so it never reaches Render logs.
 history.replaceState(null, '', location.pathname);
-let account: {user: Awaited<ReturnType<typeof getProfile>>; token: string; ms: string} | null = null;
+let account: SavedAccount | null = saved.accounts.find(item => item.user.id === saved.selectedId) || null;
 let flow: Awaited<ReturnType<typeof deviceCodeAuth>> | null = null;
 let attempt = 0;
 let transferTimer: ReturnType<typeof setTimeout> | undefined;
+let transferSaveError = '';
 const status = (message: string, error = false) => {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
@@ -16,6 +23,52 @@ const status = (message: string, error = false) => {
 $('pairing').textContent = pairing
   ? 'Connected to game: ' + (pairing.returnOrigin === 'null' ? 'local HTML file on your computer' : pairing.returnOrigin)
   : 'To connect an account to the game, open this page using Add a Microsoft Account inside the updated client.';
+
+function renderAccounts() {
+  const select = $('saved-accounts') as HTMLSelectElement;
+  select.replaceChildren();
+  for (const item of saved.accounts) select.add(new Option(item.user.name, item.user.id));
+  select.value = account?.user.id || '';
+  $('saved-section').hidden = saved.accounts.length === 0;
+  $('player').textContent = account?.user.name || 'No account signed in';
+  const remembered = account && saved.accounts.some(item => item.user.id === account!.user.id);
+  $('profile-state').textContent = account ? (remembered ? 'Account saved in this browser' : 'Signed in for this visit') : 'Your account stays in your browser';
+  $('indicator').classList.toggle('active', !!account);
+  $('signout').hidden = !account;
+  $('use').hidden = !account || !pairing;
+  ($('use') as HTMLButtonElement).disabled = false;
+}
+function rememberAccount() {
+  if (!account) return;
+  const current = loadAccounts(storage);
+  const remember = ($('remember') as HTMLInputElement).checked;
+  if (!remember && !current.accounts.some(item => item.user.id === account!.user.id)) return;
+  const next = remember
+    ? withAccount(current, account) : withoutAccount(current, account.user.id);
+  saveAccounts(storage, next);
+  saved = next;
+}
+renderAccounts();
+if (account) status('Welcome back, ' + account.user.name + '. Your account was restored from this browser.');
+$('saved-accounts').onchange = () => {
+  ++attempt; flow?.cancel(); flow = null; clearTimeout(transferTimer);
+  $('device').hidden = true; ($('signin') as HTMLButtonElement).disabled = false;
+  const id = ($('saved-accounts') as HTMLSelectElement).value;
+  account = saved.accounts.find(item => item.user.id === id) || null;
+  saved = {...saved, selectedId: account?.user.id || null};
+  ($('remember') as HTMLInputElement).checked = true;
+  try {saveAccounts(storage, saved); status('Selected ' + account?.user.name + '.');}
+  catch (error) {status((error as Error).message, true);}
+  renderAccounts();
+};
+$('remember').onchange = () => {
+  if (!account) return;
+  try {
+    rememberAccount();
+    status(($('remember') as HTMLInputElement).checked ? 'Account saved in this browser.' : 'Account will only be kept for this visit.');
+  } catch (error) {status((error as Error).message, true);}
+  renderAccounts();
+};
 
 $('signin').onclick = async () => {
   const current = ++attempt;
@@ -38,13 +91,11 @@ $('signin').onclick = async () => {
     const user = await getProfile(token);
     if (current !== attempt) return;
     account = {user, token, ms};
-    $('player').textContent = user.name;
-    $('profile-state').textContent = 'Minecraft Java profile verified';
-    $('indicator').classList.add('active');
-    $('signin').hidden = true;
-    $('signout').hidden = false;
-    $('use').hidden = !pairing;
-    status(pairing ? 'Signed in. Choose Use this account in game to activate it.' : 'Signed in here. Open this page from the game to connect your account to that client.');
+    let saveError = '';
+    try {rememberAccount();} catch (error) {saveError = (error as Error).message;}
+    renderAccounts();
+    const ready = pairing ? 'Choose Use this account in game to activate it.' : 'Open this page from the game to connect this account.';
+    status(saveError || ('Signed in as ' + user.name + '. ' + ready), !!saveError);
   } catch (error) {
     if (current !== attempt) return;
     $('device').hidden = true;
@@ -62,18 +113,36 @@ $('cancel').onclick = () => {
   ($('signin') as HTMLButtonElement).disabled = false;
   status('Sign-in cancelled.');
 };
-$('use').onclick = () => {
+$('use').onclick = async () => {
   if (!account || !pairing || !window.opener || window.opener.closed) {
     status('The game window is no longer connected. Start again from the game.', true); return;
   }
+  const selected = account;
+  const currentAttempt = attempt;
   ($('use') as HTMLButtonElement).disabled = true;
-  status('Sending this account to the connected game…');
-  // file:// has an opaque origin; pair nonce and source-window checks protect it.
-  window.opener.postMessage({type:'boxclient-account', nonce:pairing.nonce, account}, pairing.returnOrigin === 'null' ? '*' : pairing.returnOrigin);
-  transferTimer = setTimeout(() => {
+  status('Checking your saved Minecraft session…');
+  try {
+    let token = selected.token;
+    let user;
+    try {user = await getProfile(token);}
+    catch {token = await minecraftAuth(selected.ms); user = await getProfile(token);}
+    if (user.id !== selected.user.id) throw new Error('The saved session does not match this account. Please sign in again.');
+    if (account !== selected || currentAttempt !== attempt) return;
+    account = {user, token, ms: selected.ms};
+    transferSaveError = '';
+    try {rememberAccount();} catch (error) {transferSaveError = (error as Error).message;}
+    status('Sending this account to the connected game…');
+    // file:// has an opaque origin; pair nonce and source-window checks protect it.
+    window.opener.postMessage({type:'boxclient-account', nonce:pairing.nonce, account}, pairing.returnOrigin === 'null' ? '*' : pairing.returnOrigin);
+    transferTimer = setTimeout(() => {
+      ($('use') as HTMLButtonElement).disabled = false;
+      status('The game did not confirm the account. Keep the game open and try again.', true);
+    }, 8000);
+  } catch {
+    if (account !== selected || currentAttempt !== attempt) return;
     ($('use') as HTMLButtonElement).disabled = false;
-    status('The game did not confirm the account. Keep the game open and try again.', true);
-  }, 8000);
+    status('Your account is still saved, but its session could not be verified. If it expired, use Add a Microsoft Account to sign in again.', true);
+  }
 };
 window.addEventListener('message', event => {
   const originMatches = pairing && (event.origin === pairing.returnOrigin ||
@@ -81,17 +150,21 @@ window.addEventListener('message', event => {
   if (!pairing || event.source !== window.opener || !originMatches ||
       event.data?.type !== 'boxclient-account-accepted' || event.data.nonce !== pairing.nonce) return;
   clearTimeout(transferTimer);
-  account = null;
   $('use').hidden = true;
-  status('Account activated in your game. You can close this window.');
+  status('Account activated in your game. ' + (transferSaveError || 'You can close this window.'), !!transferSaveError);
 });
 $('signout').onclick = () => {
-  ++attempt; flow?.cancel(); flow = null; account = null; clearTimeout(transferTimer);
-  $('player').textContent = 'No account signed in';
-  $('profile-state').textContent = 'Your account stays in your browser';
-  $('indicator').classList.remove('active');
-  $('signin').hidden = false; ($('signin') as HTMLButtonElement).disabled = false;
-  $('use').hidden = true; ($('use') as HTMLButtonElement).disabled = false; $('signout').hidden = true;
-  status('Signed out of this page. To remove an account saved in the game, use Remove account in its settings.');
+  ++attempt; flow?.cancel(); flow = null; clearTimeout(transferTimer);
+  if (account) {
+    const next = withoutAccount(loadAccounts(storage), account.user.id);
+    try {saveAccounts(storage, next);}
+    catch (error) {status((error as Error).message, true); return;}
+    saved = next;
+  }
+  account = saved.accounts.find(item => item.user.id === saved.selectedId) || null;
+  $('device').hidden = true;
+  ($('signin') as HTMLButtonElement).disabled = false;
+  renderAccounts();
+  status('Account removed from this browser. Accounts already saved in the game can be removed in its settings.');
 };
-window.addEventListener('pagehide', () => {flow?.cancel(); account = null;});
+window.addEventListener('pagehide', () => {flow?.cancel();});

@@ -2,9 +2,12 @@
 
 Browser-only Microsoft device-code sign-in for the Boxclient 26.3 Wispcraft integration.
 Hosted on Render as a static site. No account API, database, password form, server-side
-token storage, analytics, or token-bearing URLs. Account tokens are held in the page's
-memory until the user explicitly sends them to the paired game window. The game saves
-the selected session locally in its existing Wispcraft account store.
+token storage, analytics, or token-bearing URLs. With **Remember accounts in this
+browser** enabled, verified profiles and their session tokens are saved in this
+browser's local storage and restored when the page reopens. Disable it for a session
+that lasts only for the current visit. Accounts are sent to the paired game window
+only after an explicit click. The game saves its selected session separately in its
+existing Wispcraft account store.
 
 ## Usage
 
@@ -12,8 +15,11 @@ Download `/downloads/boxclient-26.3-wispcraft.zip`, extract and open its HTML. O
 Multiplayer → Relays → Wisp Settings → Settings → Add a Microsoft Account. Complete the
 Microsoft device-code flow in the hosted window, then click **Use this account in game**.
 Choose the **Wisp** transport with a normal Java server hostname for online servers.
-Expired sessions require signing in again. Removing an account clears it from the game;
-signing out of the hosted page only clears that page's memory.
+Saved accounts remain listed when sessions expire; sign in again to renew an expired
+session. The saved-session list is checked before sending an account to the game.
+**Remove this account** deletes that account from this browser's saved list. Removing
+an account in the game separately clears it from the game's account store. Clearing
+site data or using a different browser will not carry saved accounts across.
 
 Direct visits to the page can verify a profile, but cannot activate a session in an
 unpaired game. The popup must remain connected to its originating game window.
@@ -42,7 +48,8 @@ The game generates a 256-bit nonce and accepts accounts only from the fixed depl
 origin, exact popup window and nonce. The page shows the receiving game origin and sends
 only after an explicit user click. File-based clients have the opaque origin `null`;
 the nonce and exact source window still apply. Never approve sign-in for an unfamiliar
-game window. The nonce is in a URL fragment (not sent to Render) and removed on load.
+game window. The nonce is in a URL fragment (not sent to Render), removed on load, and
+retained in that popup's session storage for up to twenty minutes to survive a reload.
 No token is included in URLs, logs or error text. The CSP allows only the local bundle
 and the fixed Wisp relay. External Microsoft links use `noopener noreferrer`.
 

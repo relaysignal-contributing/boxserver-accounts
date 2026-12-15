@@ -19,7 +19,12 @@
     <div><strong id="player">No account signed in</strong><span id="profile-state">Your account stays in your browser</span></div>
     <span id="indicator" class="indicator" aria-hidden="true"></span>
   </section>
+  <div id="saved-section" hidden>
+    <label for="saved-accounts">Saved accounts</label>
+    <select id="saved-accounts" aria-label="Saved accounts"></select>
+  </div>
   <p id="pairing" class="muted"></p>
+  <label class="remember"><input id="remember" type="checkbox" checked> Remember accounts in this browser</label>
   <button id="signin" class="primary">＋ Add a Microsoft Account</button>
   <section id="device" hidden aria-labelledby="code-title">
     <h2 id="code-title">Finish signing in on Microsoft</h2>
@@ -30,13 +35,13 @@
     <button id="cancel">Cancel sign-in</button>
   </section>
   <p id="status" role="status" aria-live="polite">Ready to sign in.</p>
-  <div class="actions"><button id="use" class="primary" hidden>Use this account in game</button><button id="signout" hidden>Sign out here</button></div>
+  <div class="actions"><button id="use" class="primary" hidden>Use this account in game</button><button id="signout" hidden>Remove this account</button></div>
   <hr>
   <h2>Get the updated client</h2>
   <p class="muted">26.3 with Microsoft account login and both Boxserver Render relays configured.</p>
   <a class="button download" href="/downloads/boxclient-26.3-wispcraft.zip" download>↓ Download client ZIP</a>
   <p class="hint">Open the HTML from the ZIP. In Multiplayer, open <strong>Relays → Wisp Settings → Settings → Add a Microsoft Account</strong>. Finish signing in here, then choose <strong>Use this account in game</strong>.</p>
-  <footer>Unofficial community client. Not affiliated with Microsoft or Mojang.<br>Your password is entered only on Microsoft's site. This page never stores tokens on Render. Java Edition ownership and Xbox multiplayer permissions are required.<br><a href="https://github.com/relaysignal-contributing/boxserver-accounts" target="_blank" rel="noopener noreferrer">Source code &amp; licenses</a></footer>
+  <footer>Unofficial community client. Not affiliated with Microsoft or Mojang.<br>Remembered accounts stay in this browser on this device. Expired sessions may need Microsoft sign-in again. Your password is entered only on Microsoft's site. This page never stores tokens on Render. Java Edition ownership and Xbox multiplayer permissions are required.<br><a href="https://github.com/relaysignal-contributing/boxserver-accounts" target="_blank" rel="noopener noreferrer">Source code &amp; licenses</a></footer>
 </main>
 </body>
 </html>
