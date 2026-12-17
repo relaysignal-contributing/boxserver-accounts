@@ -69,8 +69,8 @@ Changes: finite polling, slowdown/cancellation/expiry handling, safe errors, bro
 hosted UI, paired game transfer and client downloads.
 Confirmation requests and their response bodies have a deadline. Stalled checks reconnect
 the Wisp transport and retry, then report a clear error after three consecutive failures.
-The page shows confirmation progress and supports an explicit check after Microsoft
-finishes sign-in. Manual checks and focus events still respect Microsoft's polling interval.
+The page shows confirmation progress and automatically checks again when you return after Microsoft
+finishes sign-in. Checks still respect Microsoft's polling interval.
 
 This site's new source is AGPL-3.0-only; see LICENSE. Its unmodified Epoxy TLS 2.1.20-1
 dependency is AGPL-3.0-only: [complete upstream source](https://github.com/MercuryWorkshop/epoxy-tls).

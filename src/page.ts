@@ -113,11 +113,6 @@ $('copy').onclick = async () => {
   try {await navigator.clipboard.writeText($('code').textContent || ''); status('Code copied. Enter it on Microsoft’s site.');}
   catch {status('Select and copy the code above.');}
 };
-$('check-signin').onclick = () => {
-  if (!flow) return;
-  $('poll-status').textContent = 'Checking the same sign-in code again…';
-  flow.checkNow();
-};
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') flow?.checkNow();
 });
